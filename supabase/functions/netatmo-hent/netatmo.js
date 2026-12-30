@@ -33,7 +33,8 @@ const STANDARDNAVN = { NAMain: "Inne", NAModule1: "Ute", NAModule2: "Vind", NAMo
 export function tolk(svar) {
   const stasjoner = svar?.body?.devices;
   if (!Array.isArray(stasjoner)) throw new Feil("svar");
-  return stasjoner.flatMap((s) => [s, ...(s.modules ?? [])]).filter((m) => m._id && STANDARDNAVN[m.type]).map((m) => modul(m, STANDARDNAVN[m.type]));
+  return stasjoner.flatMap((s) => [s, ...(s.modules ?? [])].filter((m) => m._id && STANDARDNAVN[m.type])
+    .map((m) => ({ stasjon: s._id, ...modul(m, STANDARDNAVN[m.type]) })));
 }
 
 async function hash(t) {
@@ -67,8 +68,76 @@ export async function gyldigToken({ fetch, lagret, id, hemmelighet, fro, lagre, 
   return nytt.access;
 }
 
-export async function hentStasjon({ fetch, token }) {
-  const r = await fetch(`${API}/api/getstationsdata?get_favorites=false`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) });
+// Netatmo svarer 503 av og til. Lesing er trygt å prøve på nytt, i motsetning til bytte av token.
+async function les(fetch, adresse, valg, vent) {
+  for (let i = 0; ; i++) {
+    const r = await fetch(adresse, { ...valg, signal: AbortSignal.timeout(20000) });
+    if (r.status < 500 || i === 2) return r;
+    await new Promise((f) => setTimeout(f, vent * 3 ** i));
+  }
+}
+
+export async function hentStasjon({ fetch, token, vent = 2000 }) {
+  const r = await les(fetch, `${API}/api/getstationsdata?get_favorites=false`, { headers: { Authorization: `Bearer ${token}` } }, vent);
   if (!r.ok) throw new Feil(`stasjon_${r.status}`);
   return tolk(await r.json());
+}
+
+// Gamle målinger. Halvtimer rekker langt nok tilbake uten å fylle databasen, og de siste to døgnene tas med full oppløsning.
+const FELT = {
+  NAMain: { Temperature: "temp", Humidity: "fukt", CO2: "co2", Noise: "stoy", Pressure: "trykk" },
+  NAModule1: { Temperature: "temp", Humidity: "fukt" },
+  NAModule2: { WindStrength: "vind", WindAngle: "vind_retning", GustStrength: "kast", GustAngle: "kast_retning" },
+  NAModule3: { sum_rain: "regn" },
+  NAModule4: { Temperature: "temp", Humidity: "fukt", CO2: "co2" },
+};
+const DOGN = 86400, FORST = 1577836800; // 2020
+
+async function getmeasure({ fetch, token, modul, scale, type, fra, til }) {
+  const r = await les(fetch, `${API}/api/getmeasure`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ device_id: modul.stasjon, ...(modul.netatmo_id !== modul.stasjon && { module_id: modul.netatmo_id }), scale, type,
+      date_begin: String(fra), date_end: String(til), limit: "1024", optimize: "false" }),
+  }, 2000);
+  if (!r.ok) throw new Feil(`historikk_${r.status}`);
+  return Object.entries((await r.json()).body ?? {}).map(([t, v]) => [Number(t), v]).sort((a, b) => a[0] - b[0]);
+}
+
+const oslo = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo", dateStyle: "short" });
+const iso = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const sekunderIDag = (t) => iso.format(t * 1000).split(":").reduce((a, b) => a * 60 + Number(b), 0);
+
+// Mengden per halvtime blir til samme teller som Netatmo gir nå: summen siden midnatt. Hvert døgn starter med en null ved midnatt.
+export function regnteller(punkter) {
+  const ut = []; let dag = null, sum = 0;
+  for (const { tid, regn } of punkter) {
+    const d = oslo.format(tid * 1000);
+    if (d !== dag) { dag = d; sum = 0; const midnatt = tid - sekunderIDag(tid); if (midnatt < tid) ut.push({ tid: midnatt, regn_dag: 0 }); }
+    sum += regn ?? 0;
+    ut.push({ tid, regn_dag: Math.round(sum * 1000) / 1000 });
+  }
+  return ut;
+}
+
+// til: tidspunktet for den første målingen vi har selv. Bare eldre målinger hentes.
+export async function historikk({ fetch, token, modul, til }) {
+  const felt = FELT[modul.type], typer = Object.keys(felt), regn = modul.type === "NAModule3";
+  const felles = { fetch, token, modul };
+  const dager = await getmeasure({ ...felles, scale: "1day", type: regn ? "sum_rain" : typer[0], fra: Math.max(FORST, til - 1000 * DOGN), til });
+  if (!dager.length) return [];
+  const skille = regn ? til : til - 2 * DOGN, punkter = [];
+  const ta = async (scale, fra, slutt, steg) => {
+    for (let a = fra; a < slutt; a += steg) {
+      for (const [tid, v] of await getmeasure({ ...felles, scale, type: typer.join(","), fra: a, til: Math.min(a + steg, slutt) - 1 })) {
+        if (tid < a || tid >= Math.min(a + steg, slutt)) continue;
+        const p = { tid };
+        typer.forEach((t, i) => { const x = tall(v[i]); if (x != null && !(t.endsWith("Angle") && x < 0)) p[felt[t]] = x; });
+        if (Object.keys(p).length > 1) punkter.push(p);
+      }
+    }
+  };
+  await ta("30min", dager[0][0] - DOGN, skille, 20 * DOGN);
+  if (!regn) await ta("max", skille, til, 2 * DOGN);
+  return regn ? regnteller(punkter) : punkter;
 }

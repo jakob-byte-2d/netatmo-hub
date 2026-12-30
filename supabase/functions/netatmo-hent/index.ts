@@ -1,6 +1,6 @@
 // Henter målingene fra Netatmo og lagrer dem. Kalles bare av cron-jobben «netatmo-hent» i databasen.
 // verify_jwt er av: funksjonen har sin egen nøkkel, som databasen sjekker i netatmo_start().
-import { Feil, gyldigToken, hentStasjon } from "./netatmo.js";
+import { Feil, gyldigToken, hentStasjon, historikk } from "./netatmo.js";
 
 const svar = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 const BASE = Deno.env.get("SUPABASE_URL")!;
@@ -25,12 +25,21 @@ Deno.serve(async (req) => {
   if (start.status === "nekt") return svar({ feil: "ingen tilgang" }, 403);
   if (start.status === "opptatt") return svar({ status: "opptatt" });
 
+  // { etterfyll: "NAModule1" } henter gamle målinger for den modultypen. Kjøres for hånd, se supabase/netatmo_etterfyll.sql.
+  const { etterfyll } = await req.json().catch(() => ({})) ?? {};
   let feil: string | null = null, nye = 0;
   try {
     const [id, hemmelighet, fro] = ["NETATMO_CLIENT_ID", "NETATMO_CLIENT_SECRET", "NETATMO_REFRESH_TOKEN"].map((n) => Deno.env.get(n)?.trim());
     if (!id || !hemmelighet || !fro) throw new Feil("mangler_nokler");
     const token = await gyldigToken({ fetch, lagret: start.token, id, hemmelighet, fro, lagre: (t: unknown) => rpc("netatmo_token_lagre", { p_token: t }) });
-    nye = await rpc("netatmo_lagre", { p_moduler: await hentStasjon({ fetch, token }) });
+    const moduler = await hentStasjon({ fetch, token });
+    if (!etterfyll) nye = await rpc("netatmo_lagre", { p_moduler: moduler });
+    else for (const modul of moduler.filter((m) => m.type === etterfyll)) {
+      const til = await rpc("netatmo_forste", { p_netatmo_id: modul.netatmo_id });
+      if (!til) continue;
+      const punkter = await historikk({ fetch, token, modul, til });
+      for (let i = 0; i < punkter.length; i += 2000) nye += await rpc("netatmo_etterfyll", { p_netatmo_id: modul.netatmo_id, p_punkter: punkter.slice(i, i + 2000) });
+    }
   } catch (e) {
     feil = e instanceof Feil ? e.kode : "ukjent";
     console.error("netatmo:", feil, (e as Error).name); // aldri innholdet

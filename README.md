@@ -4,6 +4,7 @@ Viser målingene fra egen Netatmo-værstasjon: ute, inne, regn og vind, med hist
 
 - **Henting:** databasen kaller Supabase-funksjonen `netatmo-hent` hvert 10. minutt (`supabase/netatmo_cron.sql`). Den henter fra Netatmos API og lagrer nye målinger.
 - **Lagring:** skjemaet `netatmo` i Supabase-prosjektet «Alt mulig» (`supabase/netatmo_opprett.sql`).
+- **Gamle målinger:** importert fra Netatmo 30.12.2026, tilbake til 21.04.2026, som halvtimer (`supabase/netatmo_etterfyll.sql`). `select netatmo.importer('NAModule1')` henter det som er eldre enn den første målingen for en modultype.
 - **Visning:** `nettside/`, ren HTML og JavaScript uten byggesteg. Publiseres til GitHub Pages ved push til `main`.
 
 Siden har ingen innlogging. Alle med adressen kan se målingene, også de innendørs.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gyldigToken, hentStasjon, tolk } from "../supabase/functions/netatmo-hent/netatmo.js";
+import { gyldigToken, hentStasjon, historikk, regnteller, tolk } from "../supabase/functions/netatmo-hent/netatmo.js";
 
 const STASJON = { body: { devices: [{
   _id: "70:ee:50:00:00:01", type: "NAMain", module_name: "Stue", home_name: "Hemmelig", place: { location: [10, 59] },
@@ -48,4 +48,33 @@ test("lagring av nytt token prøves på nytt, og ugyldig token gir egen feil", a
   assert.equal(n, 3);
   await assert.rejects(gyldigToken({ ...felles, lagret: null, fetch: async () => svar({ error: "invalid_grant" }, 400) }), { kode: "token_ugyldig" });
   await assert.rejects(hentStasjon({ fetch: async () => svar({}, 403), token: "A" }), { kode: "stasjon_403" });
+});
+
+test("regntelleren starter på null ved midnatt norsk tid", () => {
+  const m = Date.parse("2026-07-02T00:00:00+02:00") / 1000;
+  const r = regnteller([{ tid: m - 900, regn: 0.2 }, { tid: m + 900, regn: 0.3 }, { tid: m + 2700, regn: 0.1 }]);
+  assert.deepEqual(r.slice(1), [{ tid: m - 900, regn_dag: 0.2 }, { tid: m, regn_dag: 0 }, { tid: m + 900, regn_dag: 0.3 }, { tid: m + 2700, regn_dag: 0.4 }]);
+});
+
+test("historikken hentes i biter uten hull eller overlapp, og stopper ved egne målinger", async () => {
+  const til = 1.7985e9, start = til - 50 * 86400, vinduer = [];
+  const punkter = await historikk({ token: "A", til, modul: { stasjon: "s", netatmo_id: "m", type: "NAModule2" }, fetch: async (_, { body: b }) => {
+    const fra = +b.get("date_begin"), slutt = +b.get("date_end");
+    if (b.get("scale") === "1day") return svar({ body: { [start]: [1] } });
+    vinduer.push([b.get("scale"), fra, slutt]);
+    return svar({ body: { [fra]: [10, -1, 20, 90], [slutt]: [null, null, null, null], [slutt + 1]: [1, 1, 1, 1] } });
+  } });
+  assert.deepEqual(vinduer.map((v) => v[0]), ["30min", "30min", "30min", "max"]);
+  vinduer.slice(1).forEach((v, i) => assert.equal(v[1], vinduer[i][2] + 1));
+  assert.equal(vinduer.at(-1)[2], til - 1);
+  assert.equal(punkter.length, 4);
+  assert.deepEqual(punkter[0], { tid: vinduer[0][1], vind: 10, kast: 20, kast_retning: 90 });
+});
+
+test("503 prøves på nytt, men ikke for alltid", async () => {
+  let n = 0;
+  assert.equal((await hentStasjon({ token: "A", vent: 1, fetch: async () => (++n < 3 ? svar({}, 503) : svar(STASJON)) })).length, 5);
+  n = 0;
+  await assert.rejects(hentStasjon({ token: "A", vent: 1, fetch: async () => { n++; return svar({}, 503); } }), { kode: "stasjon_503" });
+  assert.equal(n, 3);
 });
