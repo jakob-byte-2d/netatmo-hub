@@ -71,7 +71,7 @@ async function oppdater() {
   try {
     const [naa, hist] = await Promise.all([kall("netatmo_naa"), kall("netatmo_historikk", { p_periode: valgt })]);
     if (min !== runde) return;
-    moduler = naa.moduler; visNaa(naa);
+    moduler = naa.moduler.map((m) => ({ ...m, navn: m.navn.trim().replace(/^./u, (b) => b.toUpperCase()) })); visNaa(naa);
     if (moduler.length) visGrafer(hist, valgt); else $("grafer").replaceChildren();
   } catch (e) {
     console.error(e);
