@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gyldigToken, hentStasjon, historikk, regnteller, tolk } from "../supabase/functions/netatmo-hent/netatmo.js";
+import { finregn, gyldigToken, hentStasjon, historikk, regnteller, tolk } from "../supabase/functions/netatmo-hent/netatmo.js";
 
 const STASJON = { body: { devices: [{
   _id: "70:ee:50:00:00:01", type: "NAMain", module_name: "Stue", home_name: "Hemmelig", place: { location: [10, 59] },
@@ -77,4 +77,16 @@ test("503 prøves på nytt, men ikke for alltid", async () => {
   n = 0;
   await assert.rejects(hentStasjon({ token: "A", vent: 1, fetch: async () => { n++; return svar({}, 503); } }), { kode: "stasjon_503" });
   assert.equal(n, 3);
+});
+
+test("regn med full oppløsning lagres underveis, uten nuller", async () => {
+  const lagret = [], fra = 1767000000, til = fra + 4 * 86400;
+  const f = async (_, { body }) => {
+    const b = Number(body.get("date_begin"));
+    assert.equal(body.get("scale"), "max"); assert.equal(body.get("type"), "Rain");
+    return new Response(JSON.stringify({ body: { [b]: [0], [b + 300]: [0.101], [b + 600]: [0], [b + 905]: [0.202] } }));
+  };
+  const r = await finregn({ fetch: f, token: "x", modul: { stasjon: "a", netatmo_id: "b" }, fra, til, lagre: async (p) => { lagret.push(...p); } });
+  assert.deepEqual(r, { punkter: 8, steg: 300 });
+  assert.deepEqual(lagret.map((p) => p.mm), [0.101, 0.202, 0.101, 0.202]);
 });

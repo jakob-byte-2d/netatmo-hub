@@ -141,3 +141,22 @@ export async function historikk({ fetch, token, modul, til }) {
   if (!regn) await ta("max", skille, til, 2 * DOGN);
   return regn ? regnteller(punkter) : punkter;
 }
+
+// Regnet med full oppløsning. Et kall gir høyst 1024 verdier, så det hentes tre døgn om gangen og lagres underveis.
+// steg: vanligste avstand mellom verdiene, i sekunder. Den sier hvor korte varigheter målingene kan brukes til.
+export async function finregn({ fetch, token, modul, fra, til, lagre }) {
+  let punkter = 0, forrige = null; const avstand = new Map();
+  for (let a = fra; a < til; a += 3 * DOGN) {
+    const slutt = Math.min(a + 3 * DOGN, til), regn = [];
+    for (const [tid, v] of await getmeasure({ fetch, token, modul, scale: "max", type: "Rain", fra: a, til: slutt - 1 })) {
+      if (tid < a || tid >= slutt) continue;
+      punkter++;
+      if (forrige != null) { const d = Math.round((tid - forrige) / 60) * 60; avstand.set(d, (avstand.get(d) ?? 0) + 1); }
+      forrige = tid;
+      const mm = tall(v[0]);
+      if (mm > 0) regn.push({ tid, mm });
+    }
+    if (regn.length) await lagre(regn);
+  }
+  return { punkter, steg: [...avstand].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null };
+}
