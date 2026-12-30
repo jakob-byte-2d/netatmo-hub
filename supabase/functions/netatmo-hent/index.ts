@@ -26,21 +26,23 @@ Deno.serve(async (req) => {
   if (start.status === "opptatt") return svar({ status: "opptatt" });
 
   // { etterfyll: "NAModule1" } henter gamle målinger for den modultypen. Kjøres for hånd, se supabase/netatmo_etterfyll.sql.
-  // { finregn: true } henter regnet med full oppløsning, se supabase/netatmo_overvann.sql.
-  const { etterfyll, finregn: fin } = await req.json().catch(() => ({})) ?? {};
-  let feil: string | null = null, nye = 0, punkter = 0, steg: number | null = null;
+  const { etterfyll } = await req.json().catch(() => ({})) ?? {};
+  let feil: string | null = null, nye = 0;
   try {
     const [id, hemmelighet, fro] = ["NETATMO_CLIENT_ID", "NETATMO_CLIENT_SECRET", "NETATMO_REFRESH_TOKEN"].map((n) => Deno.env.get(n)?.trim());
     if (!id || !hemmelighet || !fro) throw new Feil("mangler_nokler");
     const token = await gyldigToken({ fetch, lagret: start.token, id, hemmelighet, fro, lagre: (t: unknown) => rpc("netatmo_token_lagre", { p_token: t }) });
     const moduler = await hentStasjon({ fetch, token });
-    if (fin) {
+    if (!etterfyll) {
+      nye = await rpc("netatmo_lagre", { p_moduler: moduler });
+      // Regnet med full oppløsning. Feiler det, tas det igjen neste gang.
       const modul = moduler.find((m) => m.type === "NAModule3");
-      if (!modul) throw new Feil("ingen_regnmaler");
-      const lagre = async (p: unknown[]) => { nye += await rpc("netatmo_regn_fin_lagre", { p_punkter: p }); };
-      ({ punkter, steg } = await finregn({ fetch, token, modul, fra: await rpc("netatmo_regn_fin_start", {}), til: Math.floor(Date.now() / 1000), lagre }));
-    } else if (!etterfyll) nye = await rpc("netatmo_lagre", { p_moduler: moduler });
-    else for (const modul of moduler.filter((m) => m.type === etterfyll)) {
+      try {
+        if (modul) await finregn({ fetch, token, modul, fra: await rpc("netatmo_regn_fin_start", {}), til: Math.floor(Date.now() / 1000),
+          lagre: async (p: unknown[], t: number) => { if (p.length) await rpc("netatmo_regn_fin_lagre", { p_punkter: p }); await rpc("netatmo_regn_fin_til", { p_til: t }); } });
+      } catch (e) { console.error("finregn:", e instanceof Feil ? e.kode : "ukjent"); }
+      await rpc("netatmo_side_lag", {});
+    } else for (const modul of moduler.filter((m) => m.type === etterfyll)) {
       const til = await rpc("netatmo_forste", { p_netatmo_id: modul.netatmo_id });
       if (!til) continue;
       const punkter = await historikk({ fetch, token, modul, til });
@@ -51,5 +53,5 @@ Deno.serve(async (req) => {
     console.error("netatmo:", feil, (e as Error).name); // aldri innholdet
   }
   await rpc("netatmo_ferdig", { p_feil: feil }).catch(() => {});
-  return svar({ feil, nye, ...(fin && { punkter, steg }) }, feil ? 502 : 200);
+  return svar({ feil, nye }, feil ? 502 : 200);
 });

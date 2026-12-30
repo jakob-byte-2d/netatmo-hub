@@ -1,6 +1,6 @@
-// Henter timesmålingene fra Blindern én gang i timen. Kalles bare av cron-jobben «netatmo-blindern» i databasen.
+// Henter timesmålingene fra Blindern og værvarselet én gang i timen. Kalles bare av cron-jobben «netatmo-blindern» i databasen.
 // verify_jwt er av: funksjonen har samme egen nøkkel som netatmo-hent, som databasen sjekker.
-import { Feil, hent } from "./blindern.js";
+import { Feil, hent, varsel } from "./blindern.js";
 
 const svar = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 const BASE = Deno.env.get("SUPABASE_URL")!;
@@ -24,6 +24,11 @@ Deno.serve(async (req) => {
     // Første gang hentes alt siden egen stasjon startet. Ellers de siste tre døgnene, så rettelser fra MET kommer med.
     const fra = await rpc("netatmo_blindern_start", { p_nokkel: cron });
     if (fra == null) return svar({ feil: "ingen tilgang" }, 403);
+    // Varselet først, og for seg selv: det ene skal ikke stoppe det andre.
+    try {
+      const sted = await rpc("netatmo_varsel_sted", {});
+      if (sted) await rpc("netatmo_varsel_lagre", { p_timer: await varsel({ fetch, sted }) });
+    } catch (e) { console.error("varsel:", e instanceof Feil ? e.kode : "ukjent"); }
     const nokkel = Deno.env.get("FROST_CLIENT_ID")?.trim();
     if (!nokkel) throw new Feil("mangler_nokkel");
     const d = await hent({ fetch, nokkel, fra, til: Math.floor(Date.now() / 1000) });
@@ -31,6 +36,7 @@ Deno.serve(async (req) => {
     // Nedbøren først: været avgjør hvor det hentes fra neste gang, så et avbrudd her gir et nytt fullt forsøk.
     for (let i = 0; i < d.regn.length; i += 2000) lagret += await rpc("netatmo_blindern_lagre", { p_vaer: [], p_regn: d.regn.slice(i, i + 2000) });
     for (let i = d.vaer.length; i > 0; i -= 2000) lagret += await rpc("netatmo_blindern_lagre", { p_vaer: d.vaer.slice(Math.max(0, i - 2000), i), p_regn: [] });
+    await rpc("netatmo_side_lag", {});
     return svar({ feil: null, lagret });
   } catch (e) {
     const feil = e instanceof Feil ? e.kode : "ukjent";

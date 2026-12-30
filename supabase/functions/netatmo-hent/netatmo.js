@@ -156,7 +156,7 @@ export async function finregn({ fetch, token, modul, fra, til, lagre }) {
       const mm = tall(v[0]);
       if (mm > 0) regn.push({ tid, mm });
     }
-    if (regn.length) await lagre(regn);
+    if (forrige != null) await lagre(regn, forrige);
   }
   return { punkter, steg: [...avstand].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null };
 }

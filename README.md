@@ -10,7 +10,11 @@ Viser målingene fra egen Netatmo-værstasjon: temperatur ute, regn, vind og luf
 - **Blindern:** `netatmo-blindern` henter timesverdier for SN18700 fra [Frost](https://frost.met.no/) (MET Norge) én gang i timen (`supabase/netatmo_blindern.sql`). Første gang hentes alt tilbake til egne målinger. Nøkkelen er `FROST_CLIENT_ID` i Supabase.
 - **Huskelisten i Hjemmehub:** `netatmo-husk` ser to ganger om dagen på varselet fra [MET Norge](https://api.met.no/) og egne målinger, og legger frost og vanning i huskelisten (`supabase/netatmo_husk.sql`).
   Grensene står i `netatmo.husk_valg` og kan endres der uten ny utrulling. Reglene ligger i `supabase/functions/netatmo-husk/husk.js`.
-- **Visning:** `nettside/`, ren HTML og JavaScript uten byggesteg. Publiseres til GitHub Pages ved push til `main`.
+- **Regn hvert 5. minutt:** `netatmo.regn_fin`, hentet sammen med de andre målingene (`supabase/netatmo_overvann.sql`).
+- **Værvarsel:** fra MET Norge, hentet av `netatmo-blindern` én gang i timen til `netatmo.varsel`.
+- **Data til siden:** `netatmo.lag_side()` samler alt i én rad etter hver henting, og siden leser den med `netatmo_alt` (`supabase/netatmo_dashboard.sql`).
+- **IVF:** `nettside/ivf.json` er de offisielle verdiene for Blindern (SN18701, 1968–2025) fra Norsk klimaservicesenter, i mm per varighet og gjentaksintervall. Hentet 30.12.2026.
+- **Visning:** `nettside/`, ren HTML og JavaScript uten byggesteg. Forhåndsvis med `npm start` og `?demo` (`?demo&langt` gir mer enn ett år). Publiseres til GitHub Pages ved push til `main`.
 
 Siden har ingen innlogging. Alle med adressen kan se de utvendige målingene. Innemålingene gis aldri ut av databasen, bortsett fra lufttrykket.
 

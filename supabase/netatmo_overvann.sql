@@ -1,3 +1,4 @@
+-- Lagringen er endret i netatmo_dashboard.sql.
 -- Grunnlag for overvannsanalyse: regnmåleren med full oppløsning (om lag 5 minutter). IVF-verdiene for Blindern (SN18701) er en fil,
 -- hentet 30.12.2026 fra https://rim.k8s.met.no/api/v2/ivf/values?stationids=18701&unit=mm (Norsk klimaservicesenter). Frost v0 har dem ikke lenger.
 create table netatmo.regn_fin (tid timestamptz primary key, mm real not null);
@@ -22,15 +23,5 @@ begin
   return v_antall;
 end $$;
 
--- Kjøres for hånd: select netatmo.hent_finregn();
-create function netatmo.hent_finregn() returns bigint
-language sql security definer set search_path to '' as $$
-  select net.http_post(
-    url := 'https://xgijzzboplladoshjhek.supabase.co/functions/v1/netatmo-hent',
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-netatmo-cron', (select s.decrypted_secret from vault.decrypted_secrets s where s.name = 'netatmo_cron')),
-    body := '{"finregn": true}'::jsonb, timeout_milliseconds := 140000)
-$$;
-
-revoke all on function netatmo.hent_finregn() from public;
 revoke all on function public.netatmo_regn_fin_start(), public.netatmo_regn_fin_lagre(jsonb) from public, anon, authenticated;
 grant execute on function public.netatmo_regn_fin_start(), public.netatmo_regn_fin_lagre(jsonb) to service_role;

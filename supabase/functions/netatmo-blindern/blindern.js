@@ -46,3 +46,22 @@ export async function hent({ fetch, nokkel, fra, til, vent = 2000 }) {
   }
   return ut;
 }
+
+// Værvarselet fra MET, så langt det er gitt time for time (om lag to og et halvt døgn). Vind i m/s.
+export function tolkVarsel(svar) {
+  const ut = [];
+  for (const { time, data } of svar?.properties?.timeseries ?? []) {
+    const tid = Date.parse(time) / 1000, i = data.instant.details;
+    if (!data.next_1_hours || (ut.length && tid !== ut.at(-1).tid + 3600)) break;
+    ut.push({ tid, temp: i.air_temperature, fukt: i.relative_humidity, trykk: i.air_pressure_at_sea_level, vind: i.wind_speed, vind_retning: i.wind_from_direction,
+      kast: i.wind_speed_of_gust ?? null, regn: data.next_1_hours.details?.precipitation_amount ?? 0 });
+  }
+  if (!ut.length) throw new Feil("varsel_svar");
+  return ut;
+}
+
+export async function varsel({ fetch, sted }) {
+  const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${sted.lat}&lon=${sted.lon}`, { headers: { "User-Agent": sted.navn }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Feil(`varsel_${r.status}`);
+  return tolkVarsel(await r.json());
+}

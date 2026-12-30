@@ -3,32 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Været hjemme</title>
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
-<title>Netatmo-huben</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3s10 11 10 17a10 10 0 0 1-20 0C6 14 16 3 16 3Z' fill='%23257de0'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="stil.css">
 </head>
-<body>
-<header>
-  <h1>Været hjemme</h1>
-  <p id="status" role="status">Henter målingene …</p>
-</header>
+<body class="venter">
+<header><h1>Været hjemme</h1><p class="svak" id="status" role="status">Henter målingene …</p></header>
+<nav aria-label="Deler av siden"><a href="#utforsk">Utforsk</a><a href="#regn">Regn og IVF</a><a href="#dager">Kalender</a><a href="#maaneder">Måneder</a><a href="#rekord">Rekorder og vind</a></nav>
+<div id="kort" role="group" aria-label="Velg måling"></div>
 <main>
-  <section id="naa" aria-label="Nå"></section>
-  <section aria-label="Historikk">
-    <div class="valg" role="group" aria-label="Periode">
-      <button data-periode="dogn" aria-pressed="true">Siste døgn</button>
-      <button data-periode="uke" aria-pressed="false">7 dager</button>
-      <button data-periode="maned" aria-pressed="false">30 dager</button>
-      <button data-periode="aar" aria-pressed="false">12 måneder</button>
-      <button id="blindern" class="bryter" aria-pressed="false" hidden>Sammenlign med Blindern</button>
-    </div>
-    <div id="sammenlign"></div>
-    <div id="grafer"></div>
-  </section>
+<section id="utforsk">
+  <div class="topp"><h2 id="tittel">Temperatur</h2>
+    <div class="rad" role="group" aria-label="Periode" id="faste"><button data-p="naa">Nå</button><button data-p="7">7 dager</button><button data-p="30">30 dager</button><button data-p="alt">Alt</button></div></div>
+  <div class="topp valgrad" style="margin-top:12px">
+    <div class="rad"><label>Fra <input type="date" id="fra"></label><label>Til og med <input type="date" id="til"></label></div>
+    <div class="rad"><label>Sammenlign med <select id="mot"><option value="">Ingen</option><option value="blindern">Blindern</option><option value="forrige">Perioden før</option><option value="dato">Fra en annen dato</option></select></label><input type="date" id="motdato" aria-label="Sammenlign fra dato" hidden>
+    <label>Vis også <select id="ogsaa"></select></label></div></div>
+  <div id="graf" tabindex="0" role="application" aria-label="Graf. Piltastene flytter markøren, pluss og minus zoomer."></div>
+  <div id="oversikt" aria-hidden="true"></div>
+  <div class="topp" style="margin-top:10px"><p class="svak">Dra for å flytte, knip eller dobbeltklikk for å zoome. Dra i stripen for å velge periode.</p><div class="rad"><button id="bak" aria-label="Bakover i tid">←</button><button id="inn" aria-label="Zoom inn">+</button><button id="ut" aria-label="Zoom ut">−</button><button id="frem" aria-label="Framover i tid">→</button></div></div>
+  <div class="tall" id="tall"></div>
+</section>
+<section id="regn">
+  <div class="topp"><h2>Regnhendelser og IVF</h2><div class="rad"><label>Ny hendelse etter <select id="opphold"><option value="1">1 time uten regn</option><option value="3">3 timer uten regn</option><option value="6" selected>6 timer uten regn</option><option value="12">12 timer uten regn</option></select></label><label>Minst <select id="minst"><option value="1">1 mm</option><option value="2" selected>2 mm</option><option value="5">5 mm</option><option value="10">10 mm</option></select></label></div></div>
+  <div id="hendelser" class="scroll" tabindex="0" aria-label="Regnhendelser"></div>
+  <div class="to"><div><h3 id="htittel"></h3><p class="svak" id="hinfo"></p><div class="les" id="hles"></div><div id="hyeto"></div></div>
+  <div><h3>IVF for Blindern, med hendelsen din</h3><p class="svak">Gjentaksintervall i år. Grå linjer er de andre hendelsene i listen.</p><div class="les" id="iles"></div><div id="ivf"></div></div></div>
+  <div class="scroll" style="margin-top:16px"><table id="varighet"></table></div>
+  <p class="merk" id="imerk"></p>
+</section>
+<section id="dager"><div class="topp"><h2 id="ktittel"></h2><div class="rad"><select id="aar" aria-label="Velg år" hidden></select><div class="skala" id="skala"></div></div></div><p class="svak">Trykk på en dag for å åpne den i grafen. Fargen følger målingen du har valgt øverst.</p><div id="kalender"></div></section>
+<section id="maaneder"><h2>Måned for måned</h2><div class="scroll" style="margin-top:8px"><table id="mtab"></table></div><p class="merk" id="mmerk"></p></section>
+<div class="to" style="margin:0;gap:14px"><section id="rekord" style="display:block"><h2 id="rtittel">Rekorder</h2><ul id="rekorder"></ul></section>
+<section id="vindrose" style="display:block"><div class="topp"><h2>Hvor vinden kommer fra</h2><select id="roseper" aria-label="Periode for vindrosen"><option value="alt">Siden april</option><option value="graf">Som i grafen</option></select></div><div class="les" id="rles"></div><div id="rose"></div><p class="merk">Lengden viser hvor stor del av timene med vind som kom fra hver retning.</p></section></div>
 </main>
-<footer class="svak">Målinger fra Blindern: <a href="https://frost.met.no/">MET Norge</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.no">CC BY 4.0</a>, regnet om til snitt og summer.</footer>
+<footer class="svak">Målinger fra Blindern, værvarsel og IVF-verdier: <a style="color:inherit" href="https://www.met.no/">MET Norge</a> og <a style="color:inherit" href="https://klimaservicesenter.no/ivf">Norsk klimaservicesenter</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/deed.no">CC BY 4.0</a>. Bearbeidet.</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

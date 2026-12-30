@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hent, tolk } from "../supabase/functions/netatmo-blindern/blindern.js";
+import { hent, tolk, tolkVarsel } from "../supabase/functions/netatmo-blindern/blindern.js";
 
 const T = 1798664400;
 const SVAR = { data: [{ sourceId: "SN18700:0", referenceTime: new Date(T * 1000).toISOString(), observations: [
@@ -19,4 +19,11 @@ test("henter i biter, tåler tomme perioder og 503, og sier fra om feil nøkkel"
   } });
   assert.equal(kall.length, 4); assert.equal(kall[0], kall[1]); assert.equal(d.vaer.length, 2);
   await assert.rejects(hent({ nokkel: "x", fra: T - 60, til: T, fetch: async () => new Response("", { status: 401 }) }), { kode: "nokkel_ugyldig" });
+});
+
+test("varselet stopper der det ikke lenger er time for time", () => {
+  const t = (h, time = true) => ({ time: `2026-01-01T${String(h).padStart(2, "0")}:00:00Z`, data: { instant: { details: { air_temperature: h, relative_humidity: 80, air_pressure_at_sea_level: 1000, wind_speed: 2, wind_from_direction: 90 } }, ...(time && { next_1_hours: { details: { precipitation_amount: 0.4 } } }) } });
+  const v = tolkVarsel({ properties: { timeseries: [t(1), t(2), t(3, false), t(9)] } });
+  assert.deepEqual(v.map((x) => [x.temp, x.regn, x.kast]), [[1, 0.4, null], [2, 0.4, null]]);
+  assert.throws(() => tolkVarsel({}));
 });
