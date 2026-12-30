@@ -6,6 +6,8 @@ Viser målingene fra egen Netatmo-værstasjon: ute, inne, regn og vind, med hist
 - **Lagring:** skjemaet `netatmo` i Supabase-prosjektet «Alt mulig» (`supabase/netatmo_opprett.sql`).
 - **Gamle målinger:** importert fra Netatmo 30.12.2026, tilbake til 21.04.2026, som halvtimer (`supabase/netatmo_etterfyll.sql`). `select netatmo.importer('NAModule1')` henter det som er eldre enn den første målingen for en modultype.
 - **Blindern:** `netatmo-blindern` henter timesverdier for SN18700 fra [Frost](https://frost.met.no/) (MET Norge) én gang i timen (`supabase/netatmo_blindern.sql`). Første gang hentes alt tilbake til egne målinger. Nøkkelen er `FROST_CLIENT_ID` i Supabase.
+- **Huskelisten i Hjemmehub:** `netatmo-husk` ser to ganger om dagen på varselet fra [MET Norge](https://api.met.no/) og egne målinger, og legger frost og vanning i huskelisten (`supabase/netatmo_husk.sql`).
+  Grensene står i `netatmo.husk_valg` og kan endres der uten ny utrulling. Reglene ligger i `supabase/functions/netatmo-husk/husk.js`.
 - **Visning:** `nettside/`, ren HTML og JavaScript uten byggesteg. Publiseres til GitHub Pages ved push til `main`.
 
 Siden har ingen innlogging. Alle med adressen kan se målingene, også de innendørs.

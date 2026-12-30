@@ -11,3 +11,4 @@ Svar og tekster på norsk. Se README.md for oppbygning.
 - Blindern ligger i `netatmo.moduler` som typene `MET` og `METREGN`. `netatmo_historikk` og `netatmo_naa` i `supabase/netatmo_blindern.sql` erstatter dem i `netatmo_opprett.sql`.
 - Sammenligningen bruker bare timer der begge har målt. MET skal krediteres på siden (CC BY 4.0).
 - Er databasen endret, legg SQL-en i `supabase/`. Kjør `npm test` før push.
+- `netatmo-husk` (verify_jwt av) legger frost og vanning i `hjem.oppgaver`, på bestilling fra Jakob 30.12.2026. Den skal bare endre rader som står i `netatmo.husk`, og aldri skjemaet `hjem`. Stedet ligger i `netatmo.husk_valg`, ikke i repoet.
