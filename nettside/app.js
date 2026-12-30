@@ -105,10 +105,20 @@ for (const k of document.querySelectorAll("[data-periode]")) k.onclick = () => {
 const visBryter = () => $("blindern").setAttribute("aria-pressed", medBlindern);
 $("blindern").onclick = () => { medBlindern = !medBlindern; husk.skriv(medBlindern); visBryter(); if (historikk) visGrafer(...historikk); };
 visBryter();
+// Er det lagt ut en ny versjon, lastes siden på nytt, men bare én gang per versjon. Lokalt finnes ingen versjon.
+const VERSJON = new URL(import.meta.url).searchParams.get("v");
+async function sjekkVersjon() {
+  if (!VERSJON) return;
+  try {
+    const { versjon } = await (await fetch("versjon.json", { cache: "no-store" })).json();
+    if (versjon && versjon !== VERSJON && sessionStorage.getItem("lastet") !== versjon) { sessionStorage.setItem("lastet", versjon); location.reload(); }
+  } catch { /* prøver igjen senere */ }
+}
+sjekkVersjon();
 // Ikke tegn på nytt mens noen leser en graf eller en tabell.
 const leser = () => document.querySelector("#grafer details[open], #grafer .boble:not([hidden])");
 let sist = Date.now();
-const kanskje = () => { if (document.visibilityState === "visible" && Date.now() - sist > 4 * 60000 && !leser()) { sist = Date.now(); oppdater(); } };
+const kanskje = () => { if (document.visibilityState === "visible" && Date.now() - sist > 4 * 60000 && !leser()) { sist = Date.now(); oppdater(); sjekkVersjon(); } };
 setInterval(kanskje, 60000);
 document.addEventListener("visibilitychange", kanskje);
 oppdater();

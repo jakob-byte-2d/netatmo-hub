@@ -24,6 +24,7 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - run: sh skript-versjon.sh nettside "$GITHUB_SHA"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: nettside
