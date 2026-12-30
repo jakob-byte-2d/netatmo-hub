@@ -2,6 +2,8 @@
 
 Svar og tekster på norsk. Se README.md for oppbygning.
 
+Siden ligger på https://netatmo.byte2d.no (GitHub Pages, eget domene siden 30.12.2026). Push til `main` publiserer.
+
 - «Alt mulig» deles med Hjemmehub, hage, budsjett m.m. Endre bare skjemaet `netatmo` og funksjonene `public.netatmo_*`.
 - Jakob valgte 30.12.2026 at siden ikke skal ha innlogging. Bare `netatmo_naa` og `netatmo_historikk` er åpne for alle. De skal aldri gi ut MAC-adresser, sted eller feilkoder.
 - Repoet er åpent: ingen nøkler, adresser eller ekte målinger her.

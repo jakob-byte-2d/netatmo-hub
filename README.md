@@ -1,5 +1,7 @@
 # Netatmo-huben
 
+Siden: https://netatmo.byte2d.no
+
 Viser målingene fra egen Netatmo-værstasjon: ute, inne, regn og vind, med historikk.
 
 - **Henting:** databasen kaller Supabase-funksjonen `netatmo-hent` hvert 10. minutt (`supabase/netatmo_cron.sql`). Den henter fra Netatmos API og lagrer nye målinger.
