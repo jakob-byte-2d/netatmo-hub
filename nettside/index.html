@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Netatmo-huben</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3s10 11 10 17a10 10 0 0 1-20 0C6 14 16 3 16 3Z' fill='%23257de0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header>
+  <h1>Været hjemme</h1>
+  <p id="status" role="status">Henter målingene …</p>
+</header>
+<main>
+  <section id="naa" aria-label="Nå"></section>
+  <section aria-label="Historikk">
+    <div class="valg" role="group" aria-label="Periode">
+      <button data-periode="dogn" aria-pressed="true">Siste døgn</button>
+      <button data-periode="uke" aria-pressed="false">7 dager</button>
+      <button data-periode="maned" aria-pressed="false">30 dager</button>
+      <button data-periode="aar" aria-pressed="false">12 måneder</button>
+    </div>
+    <div id="grafer"></div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
