@@ -15,6 +15,7 @@ Viser målingene fra egen Netatmo-værstasjon: temperatur ute, regn, vind og luf
 - **Data til siden:** `netatmo.lag_side()` samler alt i én rad etter hver henting, og siden leser den med `netatmo_alt` (`supabase/netatmo_dashboard.sql`).
 - **IVF:** `nettside/ivf.json` er de offisielle verdiene for Blindern (SN18701, 1968–2025) fra Norsk klimaservicesenter, i mm per varighet og gjentaksintervall. Hentet 30.12.2026.
 - **Visning:** `nettside/`, ren HTML og JavaScript uten byggesteg. Forhåndsvis med `npm start` og `?demo` (`?demo&langt` gir mer enn ett år). Publiseres til GitHub Pages ved push til `main`.
+- **App på startskjermen:** `nettside/manifest.webmanifest` og `nettside/ikoner/` gjør at siden kan installeres fra Chrome på Android.
 
 Siden har ingen innlogging. Alle med adressen kan se de utvendige målingene. Innemålingene gis aldri ut av databasen, bortsett fra lufttrykket.
 
