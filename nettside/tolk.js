@@ -8,12 +8,6 @@ export const heltall = (v, enhet) => (v == null ? "–" : `${nb(Math.round(v), 0
 const RETNINGER = ["nord", "nordøst", "øst", "sørøst", "sør", "sørvest", "vest", "nordvest"];
 export const retning = (g) => (g == null ? null : RETNINGER[Math.round(g / 45) % 8]);
 
-export function luft(co2) {
-  if (co2 == null) return null;
-  if (co2 < 1000) return { nivaa: "god", tekst: "God luft" };
-  return co2 < 1500 ? { nivaa: "advarsel", tekst: "Bør luftes" } : { nivaa: "kritisk", tekst: "Luft ut nå" };
-}
-
 // Runde tall på aksen, som dekker lav til hoy.
 export function akse(lav, hoy, antall = 4) {
   if (lav === hoy) { lav -= 1; hoy += 1; }

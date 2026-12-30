@@ -6,6 +6,7 @@ Siden ligger på https://netatmo.byte2d.no (GitHub Pages, eget domene siden 30.1
 
 - «Alt mulig» deles med Hjemmehub, hage, budsjett m.m. Endre bare skjemaet `netatmo` og funksjonene `public.netatmo_*`.
 - Jakob valgte 30.12.2026 at siden ikke skal ha innlogging. Bare `netatmo_naa` og `netatmo_historikk` er åpne for alle. De skal aldri gi ut MAC-adresser, sted eller feilkoder.
+- Jakob ville 30.12.2026 bare ha utvendige målinger på siden. Innemålingene samles fortsatt inn, men de åpne funksjonene skal aldri gi dem ut. Unntaket er lufttrykket, som kommer fra innemodulen.
 - Repoet er åpent: ingen nøkler, adresser eller ekte målinger her.
 - `netatmo-hent` har verify_jwt av med vilje. Den sjekker nøkkelen fra cron-jobben med `netatmo_start()`.
 - Et nytt refresh token må lagres før noe annet gjøres. Det gamle er dødt.

@@ -70,7 +70,8 @@ language sql stable set search_path to '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('hva', hva, 'hjemme', round(h::numeric, 2), 'blindern', round(b::numeric, 2), 'timer', n) order by nr), '[]') from par where n > 0
 $$;
 
--- Siste måling per modul, med høyest og lavest så langt i dag.
+-- Siste måling per utvendig modul, med høyest og lavest så langt i dag. Innemålingene gis aldri ut (Jakob, 30.12.2026).
+-- Bare lufttrykket tas med fra innemodulen, for det beskriver været.
 create or replace function public.netatmo_naa() returns jsonb
 language sql stable security definer set search_path to '' as $$
   select jsonb_build_object(
@@ -86,7 +87,9 @@ language sql stable security definer set search_path to '' as $$
       left join lateral (
         select min(x.temp) as temp_min, max(x.temp) as temp_maks, max(x.kast) as kast_maks
         from netatmo.malinger x where x.modul = m.id and x.tid >= date_trunc('day', now(), 'Europe/Oslo')) d on true
-      where m.type not like 'MET%' and m.sett_tid > now() - interval '30 days'),
+      where m.type in ('NAModule1', 'NAModule2', 'NAModule3') and m.sett_tid > now() - interval '30 days'),
+    'trykk', (select jsonb_build_object('tid', x.tid, 'trykk', x.trykk, 'trend', m.trend_trykk) from netatmo.malinger x join netatmo.moduler m on m.id = x.modul
+      where m.type = 'NAMain' and x.trykk is not null and x.tid > now() - interval '45 minutes' order by x.tid desc limit 1),
     'blindern', (select to_jsonb(x) - 'modul' from netatmo.malinger x join netatmo.moduler m on m.id = x.modul where m.type = 'MET' order by x.tid desc limit 1))
   from netatmo.tilstand t
 $$;
@@ -108,13 +111,16 @@ begin
     'fra', extract(epoch from v_fra)::bigint, 'til', extract(epoch from now())::bigint, 'steg', extract(epoch from v_steg)::bigint, 'regnsteg', v_regn,
     'serier', (select coalesce(jsonb_object_agg(q.modul, q.punkter), '{}') from (
       select b.modul, jsonb_agg(jsonb_strip_nulls(jsonb_build_object('t', extract(epoch from b.t)::bigint, 'temp', round(b.temp::numeric, 1),
-          'fukt', round(b.fukt::numeric), 'co2', round(b.co2::numeric), 'trykk', round(b.trykk::numeric, 1),
+          'fukt', round(b.fukt::numeric),
           'vind', round(b.vind::numeric, 1), 'kast', round(b.kast::numeric, 1))) order by b.t) as punkter
-      from (select x.modul, date_bin(v_steg, x.tid, timestamptz '2020-01-01 00:00+01') as t, avg(x.temp) temp, avg(x.fukt) fukt, avg(x.co2) co2,
-              avg(x.trykk) trykk, avg(x.vind) vind, max(x.kast) kast
+      from (select x.modul, date_bin(v_steg, x.tid, timestamptz '2020-01-01 00:00+01') as t, avg(x.temp) temp, avg(x.fukt) fukt,
+              avg(x.vind) vind, max(x.kast) kast
             from netatmo.malinger x join netatmo.moduler m on m.id = x.modul
-            where x.tid >= v_fra and m.type not in ('NAModule3', 'MET', 'METREGN') group by 1, 2) b
+            where x.tid >= v_fra and m.type in ('NAModule1', 'NAModule2') group by 1, 2) b
       group by b.modul) q),
+    'trykk', (select coalesce(jsonb_agg(jsonb_build_object('t', extract(epoch from b.t)::bigint, 'trykk', round(b.trykk::numeric, 1)) order by b.t), '[]')
+      from (select date_bin(v_steg, x.tid, timestamptz '2020-01-01 00:00+01') as t, avg(x.trykk) trykk
+            from netatmo.malinger x join netatmo.moduler m on m.id = x.modul where m.type = 'NAMain' and x.trykk is not null and x.tid >= v_fra group by 1) b),
     'regn', (select coalesce(jsonb_agg(jsonb_build_object('t', extract(epoch from r.t)::bigint, 'mm', round(r.mm::numeric, 1)) order by r.t), '[]')
       from (select date_trunc(v_regn, o.tid, 'Europe/Oslo') as t, sum(o.mm) as mm from netatmo.nedbor(v_fra) o where not o.met group by 1) r),
     'blindern', jsonb_build_object(

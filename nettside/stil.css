@@ -9,9 +9,6 @@
   --s1: light-dark(#257de0, #338ced);
   --s2: light-dark(#f47230, #e76624);
   --s3: light-dark(#00b894, #00a888);
-  --s4: light-dark(#f2a600, #d28e05);
-  --s5: light-dark(#ee7fac, #e24d8b);
-  --god: #0aac23; --advarsel: #fbb315; --kritisk: #dc3c3d;
 }
 * { box-sizing: border-box; }
 body { margin: 0 auto; padding: 20px 16px 48px; max-width: 1180px; background: var(--bunn); color: var(--tekst); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -22,18 +19,14 @@ p { margin: 0; }
 #status, .svak { color: var(--svak); font-size: 14px; }
 #naa { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
 .kort { grid-column: span 4; background: var(--flate); border-radius: 12px; padding: 16px 18px; min-width: 0; }
-.kort.inne { grid-column: span 3; }
 .stort { font-size: 60px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
-.tall { font-size: 34px; font-weight: 600; line-height: 1.25; }
-.tall small, .stort small { font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--svak); margin-left: 4px; }
+.stort small { font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--svak); margin-left: 4px; }
 .kort dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 8px 0 0; font-size: 15px; }
 .kort dt { color: var(--svak); }
 .kort dd { margin: 0; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .merknad { margin-top: 8px; font-size: 14px; }
 .vindrad { display: flex; align-items: center; gap: 12px; min-height: 66px; }
 .vindrad svg { width: 40px; height: 40px; flex: none; fill: none; stroke: var(--s1); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.luft { display: inline-flex; align-items: center; gap: 6px; }
-.luft svg { width: 14px; height: 14px; }
 .valg { display: flex; flex-wrap: wrap; gap: 6px; margin: 28px 0 12px; }
 button { font: inherit; color: inherit; min-height: 44px; padding: 0 16px; border: 1px solid var(--akse); border-radius: 22px; background: none; cursor: pointer; }
 button[aria-pressed="true"] { background: var(--tekst); color: var(--bunn); border-color: var(--tekst); }
@@ -67,5 +60,5 @@ th, td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--rut
 th:first-child, td:first-child { text-align: left; }
 thead th { position: sticky; top: 0; background: var(--flate); color: var(--svak); }
 .tom { grid-column: 1 / -1; background: var(--flate); border-radius: 12px; padding: 28px 18px; }
-@media (max-width: 860px) { .bryter { margin-left: 0; } .kort, .kort.inne { grid-column: span 6; } #grafer { grid-template-columns: 1fr; } }
-@media (max-width: 480px) { .mot { padding: 12px 8px; font-size: 14px; } .mot :is(th, td) { padding: 5px 6px; } .mot small { display: block; } .kort { grid-column: 1 / -1; } .kort.inne { grid-column: span 6; padding: 14px; } .tall { font-size: 28px; } }
+@media (max-width: 860px) { .bryter { margin-left: 0; } .kort { grid-column: span 6; } #grafer { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .mot { padding: 12px 8px; font-size: 14px; } .mot :is(th, td) { padding: 5px 6px; } .mot small { display: block; } .kort { grid-column: 1 / -1; } }

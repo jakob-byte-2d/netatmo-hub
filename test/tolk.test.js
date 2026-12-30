@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { akse, deler, gammel, grader, luft, retning } from "../nettside/tolk.js";
+import { akse, deler, gammel, grader, retning } from "../nettside/tolk.js";
 
 test("tekster", () => {
   assert.match(grader(-3.24), /^[-−]3,2°$/);
@@ -8,7 +8,6 @@ test("tekster", () => {
   assert.equal(grader(null), "–");
   assert.equal(retning(350), "nord");
   assert.equal(retning(225), "sørvest");
-  assert.deepEqual([999, 1000, 1500].map((v) => luft(v).nivaa), ["god", "advarsel", "kritisk"]);
 });
 test("aksen dekker verdiene med runde tall", () => {
   for (const [a, b] of [[-7.3, 21.4], [0, 1], [1004.2, 1009.9], [20, 20], [0.1, 0.3]]) {

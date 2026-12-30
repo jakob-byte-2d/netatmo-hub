@@ -2,7 +2,7 @@
 
 Siden: https://netatmo.byte2d.no
 
-Viser målingene fra egen Netatmo-værstasjon: ute, inne, regn og vind, med historikk.
+Viser målingene fra egen Netatmo-værstasjon: temperatur ute, regn, vind og lufttrykk, med historikk. Innemålingene lagres, men vises ikke.
 
 - **Henting:** databasen kaller Supabase-funksjonen `netatmo-hent` hvert 10. minutt (`supabase/netatmo_cron.sql`). Den henter fra Netatmos API og lagrer nye målinger.
 - **Lagring:** skjemaet `netatmo` i Supabase-prosjektet «Alt mulig» (`supabase/netatmo_opprett.sql`).
@@ -12,7 +12,7 @@ Viser målingene fra egen Netatmo-værstasjon: ute, inne, regn og vind, med hist
   Grensene står i `netatmo.husk_valg` og kan endres der uten ny utrulling. Reglene ligger i `supabase/functions/netatmo-husk/husk.js`.
 - **Visning:** `nettside/`, ren HTML og JavaScript uten byggesteg. Publiseres til GitHub Pages ved push til `main`.
 
-Siden har ingen innlogging. Alle med adressen kan se målingene, også de innendørs.
+Siden har ingen innlogging. Alle med adressen kan se de utvendige målingene. Innemålingene gis aldri ut av databasen, bortsett fra lufttrykket.
 
 ## Nøkler
 
