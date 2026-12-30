@@ -137,9 +137,9 @@ declare
 begin
   case p_periode
     when 'dogn' then v_fra := now() - interval '24 hours'; v_steg := '10 minutes'; v_regn := 'hour';
-    when 'uke' then v_fra := date_trunc('day', now(), 'Europe/Oslo') - interval '6 days'; v_steg := '1 hour'; v_regn := 'day';
-    when 'maned' then v_fra := date_trunc('day', now(), 'Europe/Oslo') - interval '29 days'; v_steg := '3 hours'; v_regn := 'day';
-    when 'aar' then v_fra := date_trunc('month', now(), 'Europe/Oslo') - interval '11 months'; v_steg := '1 day'; v_regn := 'month';
+    when 'uke' then v_fra := (date_trunc('day', now() at time zone 'Europe/Oslo') - interval '6 days') at time zone 'Europe/Oslo'; v_steg := '1 hour'; v_regn := 'day';
+    when 'maned' then v_fra := (date_trunc('day', now() at time zone 'Europe/Oslo') - interval '29 days') at time zone 'Europe/Oslo'; v_steg := '3 hours'; v_regn := 'day';
+    when 'aar' then v_fra := (date_trunc('month', now() at time zone 'Europe/Oslo') - interval '11 months') at time zone 'Europe/Oslo'; v_steg := '1 day'; v_regn := 'month';
     else raise exception 'Ukjent periode' using errcode = '22023';
   end case;
   return jsonb_build_object(
