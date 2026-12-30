@@ -49,14 +49,15 @@ export function graf({ tittel, enhet, vis, serier, periode, fra, til, steg, soyl
     const X = (t) => V + ((t - start) / (slutt - start)) * (B - V - 6), Y = (v) => T + (1 - (v - y[0]) / (y.at(-1) - y[0])) * (H - T - U);
     const svg = s("svg", { viewBox: `0 0 ${B} ${H}`, "aria-hidden": "true" });
     for (const v of y) svg.append(s("line", { class: v === y[0] ? "akse" : "rute", x1: V, x2: B - 6, y1: Y(v), y2: Y(v) }), s("text", { x: V - 8, y: Y(v) + 4, "text-anchor": "end" }, vis(v, true)));
-    for (const [t, tekst] of tidsmerker(periode, start, slutt, B)) { const x = X(t); if (x < B - 24) svg.append(s("text", { x, y: H - 5, "text-anchor": x - V < 16 ? "start" : "middle" }, tekst)); }
+    for (const [t, tekst] of tidsmerker(periode, start, slutt, B)) { const x = X(t); if (x < B - 24) svg.append(s("text", { x, y: H - 5, "text-anchor": "middle" }, tekst)); }
     const midt = (t) => (soyler ? (X(t) + X(neste(t))) / 2 : X(t));
     if (soyler) {
-      for (const p of alle) if (p.v > 0) {
-        const b = Math.max(2, Math.min(24, X(neste(p.t)) - X(p.t) - 2)), x = midt(p.t) - b / 2, topp = Y(p.v), bunn = Y(0), r = Math.min(4, b / 2, bunn - topp);
-        svg.append(s("path", { fill: serier[0].farge, d: `M${x} ${bunn}V${topp + r}q0 ${-r} ${r} ${-r}h${b - 2 * r}q${r} 0 ${r} ${r}V${bunn}Z` }));
-      }
-    } else for (const x of serier) for (const del of deler(x.punkter, steg)) {
+      serier.forEach((serie, i) => { for (const p of serie.punkter) if (p.v > 0) {
+        const n = serier.length, plass = X(neste(p.t)) - X(p.t), b = Math.max(1.5, Math.min(24, (plass - 2 * n) / n)), bredde = n * b + (n - 1) * 2;
+        const x = midt(p.t) - bredde / 2 + i * (b + 2), topp = Y(p.v), bunn = Y(0), r = Math.min(4, b / 2, bunn - topp);
+        svg.append(s("path", { fill: serie.farge, d: `M${x} ${bunn}V${topp + r}q0 ${-r} ${r} ${-r}h${b - 2 * r}q${r} 0 ${r} ${r}V${bunn}Z` }));
+      } });
+    } else for (const x of serier) for (const del of deler(x.punkter, Math.max(steg, x.steg ?? 0))) {
       if (del.length === 1) svg.append(s("circle", { cx: X(del[0].t), cy: Y(del[0].v), r: 3, fill: x.farge }));
       else svg.append(s("path", { class: "linje", stroke: x.farge, d: del.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)} ${Y(p.v).toFixed(1)}`).join("") }));
     }

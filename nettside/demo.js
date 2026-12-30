@@ -31,5 +31,7 @@ export function demo(navn, { p_periode } = {}) {
     regn.push({ t: d / 1000, mm: Math.round(Math.max(0, Math.sin(i * 1.3) + Math.sin(i * 0.4) - 0.4) * { hour: 1.1, day: 7, month: 50 }[regnsteg] * 10) / 10 + (regnsteg === "month" ? 30 : 0) });
     if (regnsteg === "hour") d.setHours(d.getHours() + 1); else if (regnsteg === "day") d.setDate(d.getDate() + 1); else d.setMonth(d.getMonth() + 1);
   }
-  return { fra, til: n, steg, regnsteg, serier, regn };
+  const punkter = []; for (let t = Math.ceil(fra / Math.max(steg, 3600)) * Math.max(steg, 3600); t < n; t += Math.max(steg, 3600)) punkter.push({ t, temp: Math.round((VERDI[2](t).temp - 0.7 + b(t, 40000)) * 10) / 10, fukt: 80, trykk: 1008, vind: 14, kast: 30 });
+  return { fra, til: n, steg, regnsteg, serier, regn, blindern: { punkter, regn: regn.map((r) => ({ t: r.t, mm: Math.round(r.mm * 12) / 10 })) },
+    sammenlign: [{ hva: "temp", hjemme: 3.1, blindern: 2.6, timer: 24 }, { hva: "regn", hjemme: 12.1, blindern: 14.5, timer: 24 }, { hva: "vind", hjemme: 5, blindern: 14, timer: 24 }] };
 }

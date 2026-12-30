@@ -5,6 +5,7 @@ Viser målingene fra egen Netatmo-værstasjon: ute, inne, regn og vind, med hist
 - **Henting:** databasen kaller Supabase-funksjonen `netatmo-hent` hvert 10. minutt (`supabase/netatmo_cron.sql`). Den henter fra Netatmos API og lagrer nye målinger.
 - **Lagring:** skjemaet `netatmo` i Supabase-prosjektet «Alt mulig» (`supabase/netatmo_opprett.sql`).
 - **Gamle målinger:** importert fra Netatmo 30.12.2026, tilbake til 21.04.2026, som halvtimer (`supabase/netatmo_etterfyll.sql`). `select netatmo.importer('NAModule1')` henter det som er eldre enn den første målingen for en modultype.
+- **Blindern:** `netatmo-blindern` henter timesverdier for SN18700 fra [Frost](https://frost.met.no/) (MET Norge) én gang i timen (`supabase/netatmo_blindern.sql`). Første gang hentes alt tilbake til egne målinger. Nøkkelen er `FROST_CLIENT_ID` i Supabase.
 - **Visning:** `nettside/`, ren HTML og JavaScript uten byggesteg. Publiseres til GitHub Pages ved push til `main`.
 
 Siden har ingen innlogging. Alle med adressen kan se målingene, også de innendørs.
@@ -12,7 +13,7 @@ Siden har ingen innlogging. Alle med adressen kan se målingene, også de innend
 ## Nøkler
 
 Legges bare inn i Supabase under Edge Functions → Secrets, **aldri i dette repoet**:
-`NETATMO_CLIENT_ID`, `NETATMO_CLIENT_SECRET` og `NETATMO_REFRESH_TOKEN`.
+`NETATMO_CLIENT_ID`, `NETATMO_CLIENT_SECRET`, `NETATMO_REFRESH_TOKEN` og `FROST_CLIENT_ID`.
 
 Netatmo gir et nytt refresh token hver gang det brukes. Det nyeste ligger kryptert i Supabase Vault (`netatmo_token`), så verdien i Secrets brukes bare første gang.
 Står det `token_ugyldig` i `netatmo.tilstand`: lag et nytt token på dev.netatmo.com med `read_station` og bytt ut `NETATMO_REFRESH_TOKEN`. Funksjonen oppdager det selv.
